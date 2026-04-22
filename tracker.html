@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SafeHer — Guardian Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<!-- MQTT.js for real-time cross-device live tracking (no account needed) -->
+<script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+<link rel="stylesheet" href="tracker.css">
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="header-brand">
+    <div class="logo">🛡️</div>
+    <div class="brand-text">
+      <h1>SafeHer Guardian</h1>
+      <p>Real-time location tracker for parents & guardians</p>
+    </div>
+  </div>
+  <div class="conn-pill" id="connPill" style="background:rgba(255,171,0,0.1);border-color:rgba(255,171,0,0.3);color:#ffab00;">
+    <div class="conn-dot" style="background:#ffab00;"></div>
+    <span id="connLabel">Connecting…</span>
+  </div>
+</div>
+
+<!-- MAIN LAYOUT -->
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar" id="sidebar" style="display:none;">
+
+    <!-- LIVE LOCATION -->
+    <div class="section">
+      <div class="section-title">📡 Live Location</div>
+      <div class="coord-box">
+        <div class="label">Latitude</div>
+        <div id="dispLat">—</div>
+      </div>
+      <div class="coord-box">
+        <div class="label">Longitude</div>
+        <div id="dispLng">—</div>
+      </div>
+      <div class="deviation-badge" id="devBadge">⚠️ Route deviation detected!</div>
+    </div>
+
+    <!-- STATS -->
+    <div class="section">
+      <div class="section-title">📊 Session Stats</div>
+      <div class="stats-grid">
+        <div class="stat-chip">
+          <div class="num" id="statDuration" style="color:var(--teal)">0:00</div>
+          <div class="lbl">Duration</div>
+        </div>
+        <div class="stat-chip">
+          <div class="num" id="statDist" style="color:var(--safe)">0.00</div>
+          <div class="lbl">Distance (km)</div>
+        </div>
+        <div class="stat-chip">
+          <div class="num" id="statUpdates" style="color:var(--warn)">0</div>
+          <div class="lbl">GPS Updates</div>
+        </div>
+        <div class="stat-chip">
+          <div class="num" id="statSpeed" style="color:#b39ddb">—</div>
+          <div class="lbl">Avg Speed</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LOCATION HISTORY -->
+    <div class="section">
+      <div class="section-title">🕐 Location History</div>
+      <div id="historyLog"><div style="font-size:12px;color:var(--muted);">Waiting for first update…</div></div>
+    </div>
+
+    <!-- ACTIONS -->
+    <div class="section">
+      <div class="section-title">🚨 Quick Actions</div>
+      <a id="gmapsBtn" href="#" target="_blank" class="btn btn-teal">🗺️ Open in Google Maps</a>
+      <button class="btn btn-warn" onclick="centerMap()">📍 Center on User</button>
+      <a href="tel:100" class="btn btn-red">🚨 Call Emergency (100)</a>
+    </div>
+
+  </div>
+
+  <!-- MAP or NO LINK SCREEN -->
+  <div id="map"></div>
+  <div class="no-link" id="noLink">
+    <div class="big-icon">🛰️</div>
+    <h2>Guardian Tracker</h2>
+    <p>You are viewing the SafeHer Guardian page. To start tracking, the person you want to monitor must share their live link with you.</p>
+    <div class="step">
+      <ol style="list-style:none; padding:0;">
+        <li><span>1️⃣</span> Ask your daughter to open SafeHer on her phone</li>
+        <li><span>2️⃣</span> She taps <b>"Walk With Me"</b> in the Quick Actions</li>
+        <li><span>3️⃣</span> She sends the WhatsApp link to you</li>
+        <li><span>4️⃣</span> You tap the link — it opens this page with her live location!</span></li>
+      </ol>
+    </div>
+    <p style="font-size:12px; margin-top: 8px;">Location updates automatically every <b>10 seconds</b>. No app download needed!</p>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="tracker.js"></script>
+</body>
+</html>

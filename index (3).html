@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>SafeHer — AI Safety Platform</title>
+    <meta name="description" content="SafeHer - AI-powered women's safety platform with live tracking, SOS, fake calls, walk mode, and intelligent danger prediction.">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <!-- LOADING -->
+    <div id="load">
+        <div class="ll">SafeHer</div>
+        <div class="ls">AI Safety Platform</div>
+        <div class="lbar"><div class="lfil" id="lfil"></div></div>
+        <div class="lmsg" id="lmsg">Initializing...</div>
+    </div>
+
+    <!-- SOS MODAL -->
+    <div id="sosmod">
+        <div class="sosbox">
+            <div class="sostit">🚨 SOS ACTIVATED</div>
+            <div class="sossub">Emergency contacts are being notified. Stay calm and stay visible.</div>
+            <div class="sosloc">
+                <b>📍 Your Location:</b><br>
+                <span id="sos-coord">Fetching...</span><br>
+                <b>🗺 Google Maps:</b>
+                <a id="sos-mlink" href="#" target="_blank" style="color:var(--teal);font-size:11px;text-decoration:none"> Open Live Location ↗</a><br>
+                <b>🕐 Time:</b> <span id="sos-time"></span>
+            </div>
+            <div class="stit" style="margin-bottom:8px">Notifying Emergency Contacts</div>
+            <div class="soscl" id="sos-clist"></div>
+            <div class="stit" style="margin-bottom:8px;margin-top:14px">Share Live Location</div>
+            <div class="sossr">
+                <button class="sbtn swa" onclick="shareWA()">📱 WhatsApp</button>
+                <button class="sbtn ssms" onclick="shareSMS()">💬 SMS</button>
+                <button class="sbtn scop" onclick="copyLoc()">📋 Copy</button>
+            </div>
+            <button class="scnl" onclick="cancelSOS()">✕ Cancel SOS — I am safe</button>
+        </div>
+    </div>
+
+    <!-- VOICE MODAL -->
+    <div id="vmod">
+        <div class="vring"></div><div class="vring"></div><div class="vring"></div>
+        <div class="vcore">🎤</div>
+        <div class="vwrd" id="vwrd">Listening for "HELP HELP"...</div>
+        <div class="vsub" id="vsub">Speak clearly into your microphone</div>
+        <div class="vbars">
+            <div class="vb" id="b1" style="height:4px"></div>
+            <div class="vb" id="b2" style="height:9px"></div>
+            <div class="vb" id="b3" style="height:14px"></div>
+            <div class="vb" id="b4" style="height:6px"></div>
+            <div class="vb" id="b5" style="height:11px"></div>
+            <div class="vb" id="b6" style="height:5px"></div>
+            <div class="vb" id="b7" style="height:16px"></div>
+        </div>
+        <button id="vstop" onclick="stopVoice()">Stop Listening</button>
+    </div>
+
+    <!-- FAKE CALL MODAL -->
+    <div id="fakeCallMod">
+        <div class="fcAvatar" id="fcAvatar">📞</div>
+        <div class="fcName" id="fcCallerName">Mom</div>
+        <div class="fcLabel">Incoming Call...</div>
+        <div class="fcActions">
+            <div>
+                <button class="fcBtn fcDecline" onclick="endFakeCall()">✕</button>
+                <div class="fcBtnLabel">Decline</div>
+            </div>
+            <div>
+                <button class="fcBtn fcAccept" onclick="acceptFakeCall()">📞</button>
+                <div class="fcBtnLabel">Accept</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- DASHBOARD MODAL -->
+    <div id="dashMod">
+        <div class="dashBox">
+            <div class="dashTitle">📊 Safety Dashboard <button onclick="closeDash()" style="margin-left:auto;background:none;border:1px solid var(--brd);color:var(--muted);border-radius:6px;padding:4px 10px;cursor:pointer;font-size:11px">✕ Close</button></div>
+            <div class="dashGrid" id="dashStats"></div>
+            <div class="dashSection">
+                <div class="dashSectionTitle">Safety Score History</div>
+                <div id="dashScoreHistory"></div>
+            </div>
+            <div class="dashSection">
+                <div class="dashSectionTitle">Recent Activity</div>
+                <div id="dashActivity"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CALCULATOR / HIDDEN MODE -->
+    <div id="calcMode">
+        <div class="calcDisplay">
+            <div class="calcResult" id="calcResult">0</div>
+        </div>
+        <div class="calcGrid" id="calcGrid"></div>
+        <div class="calcHint">Press 911 + = for SOS</div>
+    </div>
+
+    <!-- VOLUNTEER ALERT -->
+    <div id="volAlert">
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+            <div style="width:32px;height:32px;border-radius:50%;background:rgba(0,229,204,.2);display:flex;align-items:center;justify-content:center;font-size:16px">🙋</div>
+            <div>
+                <div style="font-size:12px;font-weight:700;color:var(--teal)">Volunteer Nearby!</div>
+                <div style="font-size:10px;color:var(--muted)" id="volDist">~500m away</div>
+            </div>
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin-bottom:10px" id="volMsg">A verified volunteer has been notified of your situation.</div>
+        <div style="display:flex;gap:6px">
+            <button onclick="document.getElementById('volAlert').classList.remove('show')" style="flex:1;padding:7px;background:rgba(255,255,255,.05);border:1px solid var(--brd);border-radius:7px;color:var(--muted);font-size:11px;cursor:pointer;font-family:var(--font)">Dismiss</button>
+            <button onclick="document.getElementById('volAlert').classList.remove('show')" style="flex:1;padding:7px;background:rgba(0,229,204,.14);border:1px solid rgba(0,229,204,.28);border-radius:7px;color:var(--teal);font-size:11px;cursor:pointer;font-weight:700;font-family:var(--font)">Accept Help</button>
+        </div>
+    </div>
+
+    <!-- APP -->
+    <div id="app">
+        <!-- SIDEBAR -->
+        <div id="sidebar">
+            <div class="sbhead">
+                <div class="logo">
+                    <div class="logo-ic">🛡</div>
+                    <div>
+                        <div>SafeHer</div>
+                        <div class="logo-sub">AI Safety Platform</div>
+                    </div>
+                </div>
+                <div class="gbar">
+                    <div class="gdot srch" id="gdot"></div>
+                    <span id="glbl">Acquiring GPS...</span>
+                    <span class="gco" id="gco"></span>
+                </div>
+                <div class="vbar" id="vbar" onclick="startVoice()">
+                    <div class="micon" id="micon">🎤</div>
+                    <span id="vlbl" style="flex:1;font-weight:500">Voice SOS — Say "HELP HELP"</span>
+                    <div style="display:flex;gap:2px;align-items:flex-end;height:12px">
+                        <div style="width:3px;height:4px;background:var(--pk);border-radius:2px;opacity:.4"></div>
+                        <div style="width:3px;height:8px;background:var(--pk);border-radius:2px;opacity:.4"></div>
+                        <div style="width:3px;height:5px;background:var(--pk);border-radius:2px;opacity:.4"></div>
+                        <div style="width:3px;height:10px;background:var(--pk);border-radius:2px;opacity:.4"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sbbody">
+
+                <!-- QUICK ACTIONS -->
+                <div>
+                    <div class="stit">Quick Actions</div>
+                    <div class="qgrid">
+                        <div class="qbtn" id="qFakeCall" onclick="openFakeCallSetup()">
+                            <div class="qi">📱</div>Fake Call
+                        </div>
+                        <div class="qbtn" id="qWalk" onclick="toggleWalk()">
+                            <div class="qi">🚶‍♀️</div>Walk With Me
+                        </div>
+                        <div class="qbtn" id="qDash" onclick="openDash()">
+                            <div class="qi">📊</div>Dashboard
+                        </div>
+                        <div class="qbtn" id="qNight" onclick="toggleNightMode()">
+                            <div class="qi">🌙</div>Night Mode
+                        </div>
+                        <div class="qbtn" id="qHidden" onclick="enableHiddenMode()">
+                            <div class="qi">🔒</div>Hidden Mode
+                        </div>
+                        <div class="qbtn" id="qAudio" onclick="toggleAudioMonitor()">
+                            <div class="qi">👂</div>Audio Guard
+                        </div>
+                    </div>
+                </div>
+
+                <!-- WALK MODE STATUS (shown when active) -->
+                <div id="walkStatus" style="display:none">
+                    <div class="walkBar" style="flex-wrap:wrap">
+                        <div class="walkDot"></div>
+                        <div style="flex:1;min-width:120px">
+                            <div style="font-weight:700;font-size:12px" id="walkLabel">🚶‍♀️ Walk Mode Active</div>
+                            <div style="font-size:10px;opacity:.7" id="walkInfo">Tracking your route...</div>
+                        </div>
+                        <button onclick="toggleWalk()" style="background:rgba(255,23,68,.14);border:1px solid rgba(255,23,68,.28);color:#ff6e6e;border-radius:6px;padding:4px 8px;font-size:10px;cursor:pointer;font-weight:700;font-family:var(--font)">Stop</button>
+                        <div style="width:100%;display:flex;gap:5px;margin-top:8px">
+                            <a id="walkShareWA" href="#" target="_blank" style="flex:1;text-align:center;padding:6px;background:rgba(37,211,102,.12);border:1px solid rgba(37,211,102,.3);border-radius:6px;color:#25d366;font-size:10px;font-weight:700;text-decoration:none;font-family:var(--font)">📱 WhatsApp</a>
+                            <a id="walkShareSMS" href="#" style="flex:1;text-align:center;padding:6px;background:rgba(33,150,243,.12);border:1px solid rgba(33,150,243,.3);border-radius:6px;color:#64b5f6;font-size:10px;font-weight:700;text-decoration:none;font-family:var(--font)">💬 SMS</a>
+                            <button onclick="copyWalkLoc()" style="flex:1;padding:6px;background:rgba(255,171,0,.12);border:1px solid rgba(255,171,0,.3);border-radius:6px;color:#ffab00;font-size:10px;font-weight:700;cursor:pointer;font-family:var(--font)">📋 Copy</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SCORE -->
+                <div>
+                    <div class="stit">Current Area Safety</div>
+                    <div class="scard">
+                        <div class="rwrap">
+                            <svg viewBox="0 0 68 68">
+                                <circle class="rbg" cx="34" cy="34" r="27" />
+                                <circle class="rfil" id="sring" cx="34" cy="34" r="27" stroke-dasharray="169.6" stroke-dashoffset="50" />
+                            </svg>
+                            <div class="rnum" id="snum">—</div>
+                        </div>
+                        <div>
+                            <div class="slbl" id="slbl">Calculating...</div>
+                            <div class="sdsc" id="sdsc">Grant GPS access to analyze your area.</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ROUTE -->
+                <div>
+                    <div class="stit">Safe Route Planner</div>
+                    <div class="rtbox">
+                        <div class="rrow">
+                            <div class="rdot" style="background:var(--safe)"></div>
+                            <input id="finp" type="text" placeholder="Your location (auto-filled)">
+                        </div>
+                        <div style="width:1px;height:8px;background:var(--brd);margin-left:13px;margin-bottom:5px"></div>
+                        <div class="rrow">
+                            <div class="rdot" style="background:var(--pk)"></div>
+                            <input id="tinp" type="text" placeholder="Enter destination…">
+                        </div>
+                        <div class="brow">
+                            <button class="btn bpk" onclick="findRoute()">🛡 Safe Route</button>
+                            <button class="btn bgh" onclick="clearRoute()">✕ Clear</button>
+                        </div>
+                        <div class="rres" id="rres">
+                            <div class="rstats">
+                                <div class="rstat"><div class="rsv" id="rdist">—</div><div class="rsl">Distance</div></div>
+                                <div class="rstat"><div class="rsv" id="rtime">—</div><div class="rsl">Walk Time</div></div>
+                                <div class="rstat"><div class="rsv" id="rscr" style="color:var(--safe)">—</div><div class="rsl">Safety</div></div>
+                            </div>
+                            <div class="rtip" id="rtip">Route calculated.</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CONTACTS -->
+                <div>
+                    <div class="stit" style="display:flex;justify-content:space-between;align-items:center;">
+                        <span>Emergency Contacts</span>
+                        <div style="display:flex;gap:5px;">
+                            <button onclick="selectContact()" style="background:rgba(0,229,204,.15);border:1px solid rgba(0,229,204,.3);color:var(--teal);border-radius:4px;cursor:pointer;padding:2px 6px;font-size:10px;font-family:var(--font)">Select</button>
+                            <button onclick="toggleAddContact()" style="background:rgba(255,45,107,.15);border:1px solid rgba(255,45,107,.3);color:var(--pk);border-radius:4px;cursor:pointer;padding:2px 6px;font-size:10px;font-family:var(--font)">+ Add</button>
+                        </div>
+                    </div>
+                    <div class="cbox" id="clist"></div>
+                    <div id="addCForm" style="display:none;padding:12px;background:var(--card);border:1px solid var(--brd);border-radius:10px;margin-top:8px">
+                        <input type="text" id="cNameInput" placeholder="Name" style="box-sizing:border-box;width:100%;margin-bottom:7px;background:rgba(255,255,255,.05);color:var(--txt);border:1px solid var(--brd);padding:8px;border-radius:6px;font-size:11px;font-family:var(--font);outline:none">
+                        <input type="text" id="cRelInput" placeholder="Relation (e.g. Brother, Friend)" style="box-sizing:border-box;width:100%;margin-bottom:7px;background:rgba(255,255,255,.05);color:var(--txt);border:1px solid var(--brd);padding:8px;border-radius:6px;font-size:11px;font-family:var(--font);outline:none">
+                        <input type="tel" id="cPhoneInput" placeholder="Mobile Number (e.g. +91-9876543210)" style="box-sizing:border-box;width:100%;margin-bottom:7px;background:rgba(255,255,255,.05);color:var(--txt);border:1px solid var(--brd);padding:8px;border-radius:6px;font-size:11px;font-family:var(--font);outline:none">
+                        <button onclick="addContact()" id="saveContactBtn" class="btn bpk" style="width:100%">Save Contact</button>
+                    </div>
+                </div>
+
+                <!-- POLICE -->
+                <div>
+                    <div class="stit">Nearest Police Stations</div>
+                    <div class="plist" id="plist">
+                        <div style="font-size:11px;color:var(--muted);padding:6px 0">📡 Fetching nearby stations...</div>
+                    </div>
+                </div>
+
+                <!-- ZONES -->
+                <div>
+                    <div class="stit">Safety Zones Nearby</div>
+                    <div id="zlist">
+                        <div class="zitem" onclick="flyZ(0)"><div class="zic s">🌳</div><div><div class="znm">Central Park Area</div><div class="zdc">Well-lit, CCTV, patrolled</div><span class="zbg s">Safe · 88</span></div></div>
+                        <div class="zitem" onclick="flyZ(1)"><div class="zic m">🏪</div><div><div class="znm">Market District</div><div class="zdc">High crowd, moderate after 8PM</div><span class="zbg m">Moderate · 52</span></div></div>
+                        <div class="zitem" onclick="flyZ(2)"><div class="zic d">🏭</div><div><div class="znm">Industrial Lane</div><div class="zdc">Isolated, poor lighting</div><span class="zbg d">Unsafe · 18</span></div></div>
+                        <div class="zitem" onclick="flyZ(3)"><div class="zic s">🎓</div><div><div class="znm">University Campus</div><div class="zdc">24/7 security, well-lit</div><span class="zbg s">Safe · 91</span></div></div>
+                        <div class="zitem" onclick="flyZ(4)"><div class="zic d">🚌</div><div><div class="znm">Bus Terminal Back</div><div class="zdc">Theft reports, avoid at night</div><span class="zbg d">Unsafe · 24</span></div></div>
+                    </div>
+                </div>
+
+                <!-- ALERTS -->
+                <div>
+                    <div class="stit">Live Alerts</div>
+                    <div id="alist">
+                        <div class="aitem warn"><div><div class="ab">⚠ Night caution active in market areas.</div><div class="at">Just now</div></div></div>
+                        <div class="aitem info"><div><div class="ab">✅ University Campus route verified safe.</div><div class="at">5 min ago</div></div></div>
+                        <div class="aitem"><div><div class="ab">🚨 Suspicious activity near Bus Terminal.</div><div class="at">12 min ago</div></div></div>
+                    </div>
+                </div>
+
+                <!-- REPORT -->
+                <div>
+                    <div class="stit">Report Unsafe Location</div>
+                    <div class="repbox">
+                        <select class="rsel" id="rtype">
+                            <option value="">Select incident type…</option>
+                            <option>Harassment</option>
+                            <option>Theft / Robbery</option>
+                            <option>Poorly lit area</option>
+                            <option>Suspicious activity</option>
+                            <option>Other</option>
+                        </select>
+                        <textarea class="rtxt" id="rdesc" placeholder="Describe what happened…"></textarea>
+                        <button class="btn bpk" style="width:100%" onclick="submitReport()">📍 Report My Location</button>
+                    </div>
+                </div>
+
+            </div><!-- /sbbody -->
+
+            <div id="soswrap">
+                <button id="sosbtn" onclick="openSOS()">
+                    <span id="sosico">🆘</span>
+                    <span id="sostxt">EMERGENCY SOS</span>
+                </button>
+            </div>
+        </div><!-- /sidebar -->
+
+        <!-- MAP -->
+        <div id="map">
+            <div id="malert" onclick="this.classList.remove('show')"></div>
+            <div class="nightBadge">🌙 NIGHT MODE</div>
+            <div class="mfabs">
+                <button class="fab" onclick="centerMe()" title="My Location">📍</button>
+                <button class="fab" id="fheat" onclick="toggleHeat()" title="Heatmap">🔥</button>
+                <button class="fab on" id="fpol" onclick="togglePolice()" title="Police" style="color:#64b5f6;border-color:rgba(33,150,243,.3);background:rgba(33,150,243,.12)">🚔</button>
+                <button class="fab" id="fvoice" onclick="startVoice()" title="Voice SOS">🎤</button>
+            </div>
+            <div id="leg">
+                <div class="lgt">Legend</div>
+                <div class="lr"><div class="ld s"></div>Safe Zone</div>
+                <div class="lr"><div class="ld m"></div>Moderate</div>
+                <div class="lr"><div class="ld d"></div>Unsafe Zone</div>
+                <div class="lr"><div class="ld me"></div>My Location</div>
+                <div class="lr"><div class="ld pol"></div>Police Station</div>
+                <div class="lr"><div class="ld rt"></div>Safe Route</div>
+            </div>
+        </div>
+
+    </div><!-- /app -->
+
+    <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="app.js"></script>
+</body>
+
+</html>
